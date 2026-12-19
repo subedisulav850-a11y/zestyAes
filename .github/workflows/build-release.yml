@@ -26,23 +26,25 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle
+      # Pin a Gradle 8.x toolchain — the project's wrapper is 9.9.4, which
+      # trips the AGP/dataBinding "cannot mutate configuration after resolve"
+      # bug (Gradle 9 stricter configuration rules). Installing Gradle 8.11.1
+      # here and invoking `gradle` directly bypasses the wrapper entirely.
+      - name: Setup Gradle 8.11.1
         uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.11.1"
+          cache-read-only: false
 
       - name: Build release APK
         run: |
-          chmod +x gradlew 2>/dev/null || true
-          if [ -f gradlew ]; then
-            ./gradlew assembleRelease --no-daemon
-          else
-            gradle assembleRelease --no-daemon
-          fi
+          gradle assembleRelease --no-daemon --stacktrace
 
       - name: Locate APK
         id: apk
         run: |
           APK=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
-          echo "path=$APK" >> $GITHUB_OUTPUT
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
           ls -la app/build/outputs/apk/release/ || true
 
       - name: Upload artifact
